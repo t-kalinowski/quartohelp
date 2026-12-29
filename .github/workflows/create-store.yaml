@@ -27,24 +27,29 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::rcmdcheck, any::anytime, any::pandoc, any::gh
-          needs: check
+          extra-packages: local::.
 
       - uses: quarto-dev/quarto-actions/setup@v2
-        with:
-          version: 1.7.31
+
+      - name: Test store build and retrieval with local embeddings
+        run: Rscript scripts/test-store.R
+
+      - name: Render Quarto documentation
+        run: |
+          git clone --depth 1 https://github.com/quarto-dev/quarto-web.git "$RUNNER_TEMP/quarto-web"
+          cd "$RUNNER_TEMP/quarto-web"
+          quarto render
 
       - name: Create Store
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-        run: |
-          Rscript scripts/make-store.R
+        run: Rscript scripts/make-store.R "$RUNNER_TEMP/quarto-web/_site"
 
       - name: Upload store db
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          COMMIT_HASH=$(git -C ~/github/quarto-dev/quarto-web rev-parse --short HEAD)
+          COMMIT_HASH=$(git -C "$RUNNER_TEMP/quarto-web" rev-parse --short HEAD)
           echo "${COMMIT_HASH}" > LATEST
           mv quarto.ragnar.store "quarto.ragnar.store-${COMMIT_HASH}"
           gh release upload store-v2 "quarto.ragnar.store-${COMMIT_HASH}" LATEST --clobber

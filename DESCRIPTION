@@ -15,12 +15,10 @@ Depends:
 Imports:
     bslib,
     DBI,
-    dotty,
-    dplyr,
     ellmer (>= 0.3.2.9000),
     fs,
     promises,
-    ragnar (>= 0.2.0),
+    ragnar (>= 0.3.0),
     Rapp (>= 0.2.0.9000),
     rlang (>= 1.1.0),
     shiny,

@@ -1,63 +1,37 @@
 #!/usr/bin/env Rscript
 
-library(ragnar)
-library(stringr)
-library(dotty)
-library(purrr)
-library(dplyr)
+# Build the unindexed release asset. update_store() indexes the downloaded copy.
+make_store <- function(
+  site,
+  embed = \(x) ragnar::embed_openai(x, model = "text-embedding-3-small")
+) {
+  urls <- ragnar::ragnar_find_links(file.path(site, "sitemap.xml"))
+  root <- "https://quarto.org/"
+  stopifnot(length(urls) > 0L, startsWith(urls, root))
+  paths <- file.path(site, substring(urls, nchar(root) + 1L))
+  stopifnot(file.exists(paths))
 
-if (!dir.exists("~/github/quarto-dev/quarto-web")) {
-  fs::dir_create("~/github/quarto-dev")
-  withr::with_dir("~/github/quarto-dev", {
-    system("git clone https://github.com/quarto-dev/quarto-web --depth 1")
-  })
+  store <- ragnar::ragnar_store_create(
+    "quarto.ragnar.store",
+    name = "quarto_docs",
+    title = "Search Quarto Docs",
+    version = 2,
+    embed = embed,
+    overwrite = TRUE
+  )
+  on.exit(DBI::dbDisconnect(store@con))
+
+  for (i in seq_along(urls)) {
+    message(sprintf("[%3i/%i] ingesting: %s", i, length(urls), urls[[i]]))
+    doc <- ragnar::read_as_markdown(paths[[i]], origin = urls[[i]])
+    ragnar::ragnar_store_insert(store, ragnar::markdown_chunk(doc))
+  }
 }
 
-if (!dir.exists("~/github/quarto-dev/quarto-web/_site/")) {
-  withr::with_dir("~/github/quarto-dev/quarto-web", {
-    system("git pull")
-    system("quarto render")
-  })
-}
-
-urls <- ragnar_find_links("~/github/quarto-dev/quarto-web/_site/sitemap.xml")
-local_paths <- str_replace(
-  urls,
-  "^https://quarto.org/",
-  path.expand("~/github/quarto-dev/quarto-web/_site/")
-)
-
-sitemap <- tibble(urls, local_paths) |> rename_with(\(nms) sub("s$", "", nms))
-
-
-# sanity check
-stopifnot(file.exists(sitemap$local_path))
-
-store_location <- "quarto.ragnar.store"
-
-store <- ragnar_store_create(
-  store_location,
-  name = "quarto_docs",
-  title = "Search Quarto Docs",
-  embed = \(x) ragnar::embed_openai(x, model = "text-embedding-3-small"),
-  overwrite = TRUE
-)
-
-
-for (r in seq_len(nrow(sitemap))) {
-  .[local_path = local_path, url = url, ..] <- sitemap[r, ]
-  message(sprintf("[% 3i/%i] ingesting: %s", r, nrow(sitemap), url))
-
-  doc <- read_as_markdown(local_path, origin = url)
-  chunks <- markdown_chunk(doc)
-
-  ragnar_store_insert(store, chunks)
-}
-
-DBI::dbDisconnect(store@con)
-
-if (require("quartohelp")) {
-  dest <- quartohelp:::quartohelp_store_path()
-  fs::dir_create(dirname(dest))
-  fs::file_copy(store_location, dest, overwrite = TRUE)
+if (sys.nframe() == 0L) {
+  args <- commandArgs(trailingOnly = TRUE)
+  if (length(args) != 1L) {
+    stop("Usage: Rscript scripts/make-store.R <rendered _site directory>")
+  }
+  make_store(args[[1L]])
 }
