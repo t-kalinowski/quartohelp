@@ -45,12 +45,13 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: Rscript scripts/make-store.R "$RUNNER_TEMP/quarto-web/_site"
 
-      - name: Upload store db
+      - name: Upload the store before updating LATEST
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           COMMIT_HASH=$(git -C "$RUNNER_TEMP/quarto-web" rev-parse --short HEAD)
-          echo "${COMMIT_HASH}" > LATEST
           mv quarto.ragnar.store "quarto.ragnar.store-${COMMIT_HASH}"
-          gh release upload store-v2 "quarto.ragnar.store-${COMMIT_HASH}" LATEST --clobber
+          gh release upload store-v2 "quarto.ragnar.store-${COMMIT_HASH}"
+          echo "${COMMIT_HASH}" > LATEST
+          gh release upload store-v2 LATEST --clobber
 
