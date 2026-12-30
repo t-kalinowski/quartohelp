@@ -5,6 +5,8 @@ on:
 
 name: Create Store
 
+concurrency: store-v2
+
 permissions:
   contents: write
 
@@ -34,11 +36,22 @@ jobs:
       - name: Test store build and retrieval with local embeddings
         run: Rscript scripts/test-store.R
 
-      - name: Render Quarto documentation
+      - name: Check for an existing store
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git clone --depth 1 https://github.com/quarto-dev/quarto-web.git "$RUNNER_TEMP/quarto-web"
-          cd "$RUNNER_TEMP/quarto-web"
-          quarto render
+          sha=$(git -C "$RUNNER_TEMP/quarto-web" rev-parse --short HEAD)
+          assets=$(gh release view store-v2 --json assets --jq '.assets[].name')
+          if grep -Fxq "quarto.ragnar.store-$sha" <<< "$assets"; then
+            echo "::error::quarto.ragnar.store-$sha already exists. See scripts/README.md to verify it and recover LATEST."
+            exit 1
+          fi
+          echo "QUARTO_WEB_SHA=$sha" >> "$GITHUB_ENV"
+
+      - name: Render Quarto documentation
+        working-directory: ${{ runner.temp }}/quarto-web
+        run: quarto render
 
       - name: Create Store
         env:
@@ -49,9 +62,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          COMMIT_HASH=$(git -C "$RUNNER_TEMP/quarto-web" rev-parse --short HEAD)
-          mv quarto.ragnar.store "quarto.ragnar.store-${COMMIT_HASH}"
-          gh release upload store-v2 "quarto.ragnar.store-${COMMIT_HASH}"
-          echo "${COMMIT_HASH}" > LATEST
+          mv quarto.ragnar.store "quarto.ragnar.store-$QUARTO_WEB_SHA"
+          gh release upload store-v2 "quarto.ragnar.store-$QUARTO_WEB_SHA"
+          echo "$QUARTO_WEB_SHA" > LATEST
           gh release upload store-v2 LATEST --clobber
 

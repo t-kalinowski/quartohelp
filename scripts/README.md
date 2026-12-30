@@ -17,7 +17,7 @@ If a newer database is already present, verify it below before paying for anothe
 
 ## Build and publish
 
-[Create Store](../.github/workflows/create-store.yaml) is a manual workflow. One dispatch starts billable OpenAI `text-embedding-3-small` requests and publishes the result. It needs an `OPENAI_API_KEY` repository secret with billing enabled and a workflow token with `contents: write`.
+[Create Store](../.github/workflows/create-store.yaml) is a manual workflow. It runs one refresh at a time and stops before rendering or embedding if the versioned database already exists. For a new commit, it makes billable OpenAI `text-embedding-3-small` requests and publishes the result. It needs an `OPENAI_API_KEY` repository secret with billing enabled and a workflow token with `contents: write`.
 
 After approval for both steps, dispatch the workflow on the remote branch containing the reviewed changes. A push to `main` also triggers the separate [Evaluate and Publish](../.github/workflows/eval-and-publish.yaml) workflow.
 
