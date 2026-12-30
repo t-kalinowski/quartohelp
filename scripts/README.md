@@ -13,7 +13,7 @@ gh release view store-v2 --json assets \
 git ls-remote https://github.com/quarto-dev/quarto-web.git HEAD
 ```
 
-If a newer database is already present, verify it below before paying for another build. To test the builder and retrieval locally with two HTML pages and deterministic embeddings, run `Rscript scripts/test-store.R`.
+If a newer database is already present, verify it below before paying for another build. [Test Store](../.github/workflows/test-store.yaml) checks each pull request with two HTML pages and deterministic embeddings. Run `Rscript scripts/test-store.R` for the same test locally.
 
 ## Build and publish
 
