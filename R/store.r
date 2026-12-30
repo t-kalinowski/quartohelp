@@ -39,7 +39,7 @@ update_store <- function() {
   fs::dir_create(dirname(path))
 
   tmp <- withr::local_tempfile()
-  download.file(quartohelp_store_url(), destfile = tmp, mode = "wb")
+  utils::download.file(quartohelp_store_url(), destfile = tmp, mode = "wb")
 
   fs::file_move(tmp, path)
 
