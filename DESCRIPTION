@@ -15,7 +15,7 @@ Depends:
 Imports:
     bslib,
     DBI,
-    ellmer (>= 0.3.2.9000),
+    ellmer (>= 0.4.2),
     fs,
     promises,
     ragnar (>= 0.3.0),

@@ -33,8 +33,8 @@ local({
   quartohelp::update_store()
   file.remove("quarto.ragnar.store")
 
-  proto <- ellmer::chat_openai_compatible("http://127.0.0.1", model = "offline")
-  chat <- quartohelp::chat_quartohelp(proto = proto, top_k = 1)
+  chat <- quartohelp::chat_quartohelp(top_k = 1)
+  stopifnot(identical(chat$get_model(), ellmer::chat_openai()$get_model()))
   search <- chat$get_tools()$search_quarto_docs
   result <- search("illustration")
   stopifnot(
